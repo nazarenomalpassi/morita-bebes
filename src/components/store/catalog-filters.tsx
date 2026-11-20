@@ -1,52 +1,60 @@
-import { Filter, Search, SlidersHorizontal } from "lucide-react";
+"use client";
 
-import type { StoreBrand, StoreCategory } from "@/lib/store/types";
+import { ChevronDown, Search } from "lucide-react";
+import { useRef } from "react";
+
+import type { StoreBrand } from "@/lib/store/types";
 
 type Props = {
-  availability: string;
   brand: string;
   brands: StoreBrand[];
-  categories: StoreCategory[];
   category: string;
   search: string;
+  showAll: boolean;
   sort: string;
 };
 
-function FilterFields({ availability, brand, brands, categories, category, sort }: Omit<Props, "search">) {
-  return (
-    <>
-      <select aria-label="Categoría" defaultValue={category} name="categoria"><option value="">Todas las categorías</option>{categories.map((item) => <option key={item.id} value={item.slug}>{item.name}</option>)}</select>
-      <select aria-label="Marca" defaultValue={brand} name="marca"><option value="">Todas las marcas</option>{brands.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
-      <select aria-label="Disponibilidad" defaultValue={availability} name="disponibilidad"><option value="all">Toda disponibilidad</option><option value="in_stock">Con stock</option></select>
-      <select aria-label="Orden" defaultValue={sort} name="orden"><option value="featured">Destacados</option><option value="newest">Más nuevos</option><option value="price_asc">Menor precio</option><option value="price_desc">Mayor precio</option><option value="name">Nombre</option></select>
-    </>
-  );
-}
+const sorts = [
+  { value: "featured", label: "Destacados" },
+  { value: "newest", label: "Más nuevos" },
+  { value: "price_asc", label: "Menor precio" },
+  { value: "price_desc", label: "Mayor precio" },
+  { value: "name", label: "Nombre (A-Z)" },
+];
 
-export function CatalogFilters(props: Props) {
-  const activeCount = [props.category, props.brand, props.availability !== "all", props.sort !== "featured"].filter(Boolean).length;
+export function CatalogFilters({ brand, brands, category, search, showAll, sort }: Props) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const submit = () => formRef.current?.requestSubmit();
 
   return (
-    <>
-      <form action="/tienda/productos" className="store-catalog-toolbar store-catalog-toolbar-desktop">
-        <label className="store-search-input"><Search aria-hidden="true" /><input defaultValue={props.search} name="buscar" placeholder="Buscar productos, marcas o categorías" /></label>
-        <FilterFields {...props} />
-        <button className="store-filter-button" type="submit"><Filter aria-hidden="true" /> Aplicar</button>
-      </form>
-
-      <form action="/tienda/productos" className="store-catalog-toolbar-mobile">
-        <div className="store-catalog-mobile-search">
-          <label className="store-search-input"><Search aria-hidden="true" /><input defaultValue={props.search} name="buscar" placeholder="Buscar productos" /></label>
-          <button aria-label="Buscar" className="store-filter-icon-button" type="submit"><Search aria-hidden="true" /></button>
-        </div>
-        <details>
-          <summary><SlidersHorizontal aria-hidden="true" /><span>Filtros y orden</span>{activeCount ? <strong>{activeCount}</strong> : null}</summary>
-          <div className="store-catalog-mobile-fields">
-            <FilterFields {...props} />
-            <button className="store-filter-button" type="submit"><Filter aria-hidden="true" /> Aplicar filtros</button>
-          </div>
-        </details>
-      </form>
-    </>
+    <form action="/tienda/productos" className="store-catalog-toolbar" ref={formRef}>
+      {category ? <input name="categoria" type="hidden" value={category} /> : null}
+      <label className="store-search">
+        <Search aria-hidden="true" className="store-search-icon" />
+        <span className="store-sr-only">Buscar en el catálogo</span>
+        <input defaultValue={search} enterKeyHint="search" name="buscar" placeholder="Buscar en el catálogo" type="search" />
+        <button aria-label="Buscar" className="store-search-submit" type="submit"><Search aria-hidden="true" /></button>
+      </label>
+      <label className="store-select">
+        <span className="store-sr-only">Marca</span>
+        <select defaultValue={brand} name="marca" onChange={submit}>
+          <option value="">Todas las marcas</option>
+          {brands.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+        </select>
+        <ChevronDown aria-hidden="true" />
+      </label>
+      <label className="store-select">
+        <span className="store-sr-only">Ordenar por</span>
+        <select defaultValue={sort} name="orden" onChange={submit}>
+          {sorts.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+        </select>
+        <ChevronDown aria-hidden="true" />
+      </label>
+      <label className="store-toggle">
+        <input defaultChecked={showAll} name="disponibilidad" onChange={submit} type="checkbox" value="all" />
+        <span aria-hidden="true" className="store-toggle-track" />
+        <span>Mostrar sin stock</span>
+      </label>
+    </form>
   );
 }

@@ -7,7 +7,11 @@ import type { CartItem, CartSnapshot, StoreProduct } from "@/lib/store/types";
 
 const STORAGE_KEY = "morita-store-cart-v1";
 
+export type CartNotice = { id: number; name: string };
+
 type CartContextValue = {
+  notice: CartNotice | null;
+  dismissNotice: () => void;
   addProduct: (product: StoreProduct, quantity?: number) => { ok: boolean; message?: string };
   clear: () => void;
   count: number;
@@ -34,6 +38,7 @@ function cleanStoredItems(value: unknown): CartItem[] {
 export function StoreCartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [hydrated, setHydrated] = useState(false);
+  const [notice, setNotice] = useState<CartNotice | null>(null);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -84,8 +89,10 @@ export function StoreCartProvider({ children }: { children: React.ReactNode }) {
         ? current.map((item) => item.productId === product.id ? nextItem : item)
         : [...current, nextItem];
     });
+    if (result.ok) setNotice({ id: Date.now(), name: product.name });
     return result;
   }, []);
+  const dismissNotice = useCallback(() => setNotice(null), []);
 
   const updateQuantity = useCallback((productId: string, quantity: number) => {
     let result: { ok: boolean; message?: string } = { ok: true };
@@ -107,7 +114,7 @@ export function StoreCartProvider({ children }: { children: React.ReactNode }) {
   }, []);
   const count = items.reduce((sum, item) => sum + item.quantity, 0);
   const subtotal = items.reduce((sum, item) => sum + (item.price ?? 0) * item.quantity, 0);
-  const value = useMemo(() => ({ addProduct, clear, count, items, remove, subtotal, syncProducts, updateQuantity }), [addProduct, clear, count, items, remove, subtotal, syncProducts, updateQuantity]);
+  const value = useMemo(() => ({ addProduct, clear, count, dismissNotice, items, notice, remove, subtotal, syncProducts, updateQuantity }), [addProduct, clear, count, dismissNotice, items, notice, remove, subtotal, syncProducts, updateQuantity]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

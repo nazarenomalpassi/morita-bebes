@@ -1,69 +1,124 @@
 "use client";
 
-import { Menu, Search, Settings2, ShoppingBag, UserRound, X } from "lucide-react";
-import Image from "next/image";
+import { House, LayoutGrid, Menu, MessageCircle, Settings2, ShoppingBag, UserRound, X } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { useStoreCart } from "@/components/store/cart-provider";
+import { StoreLogo } from "@/components/store/store-logo";
+import { StoreSearch } from "@/components/store/store-search";
 import type { StoreManagementRole } from "@/lib/store/admin";
 
-const navigation = [
-  { href: "/tienda", label: "Inicio" },
-  { href: "/tienda/productos", label: "Productos" },
-  { href: "/tienda/mayoristas", label: "Mayoristas" },
-];
+type NavCategory = { name: string; slug: string };
 
 export function StoreHeader({
+  announcement,
+  categories,
   customerName,
   managementRole,
+  whatsappHref,
 }: {
+  announcement: string;
+  whatsappHref?: string;
+  categories: NavCategory[];
   customerName?: string | null;
   managementRole?: StoreManagementRole | null;
 }) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const activeCategory = pathname === "/tienda/productos" ? searchParams.get("categoria") : null;
   const { count } = useStoreCart();
   const [open, setOpen] = useState(false);
+  const accountHref = managementRole ? "/app/tienda" : customerName ? "/tienda/cuenta" : "/tienda/ingresar";
+  const accountLabel = managementRole ? "Administrar" : customerName ? "Mi cuenta" : "Ingresar";
 
   useEffect(() => {
     const timer = window.setTimeout(() => setOpen(false), 0);
     return () => window.clearTimeout(timer);
-  }, [pathname]);
+  }, [pathname, searchParams]);
+
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (event: KeyboardEvent) => event.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const cartLabel = `Carrito, ${count} ${count === 1 ? "producto" : "productos"}`;
 
   return (
     <>
-      <div className="store-announcement">Compra minorista desde $20.000 · Envíos coordinados por WhatsApp</div>
+      <a className="store-skip-link" href="#contenido">Ir al contenido</a>
+      <div className="store-announcement"><p>{announcement}</p></div>
       <header className="store-header">
         <div className="store-header-inner">
-          <button aria-expanded={open} aria-label={open ? "Cerrar menú" : "Abrir menú"} className="store-icon-button store-mobile-menu" onClick={() => setOpen((value) => !value)} type="button">
-            {open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
+          <button aria-controls="store-drawer" aria-expanded={open} aria-label="Abrir menú de categorías" className="store-icon-button store-mobile-menu" onClick={() => setOpen(true)} type="button">
+            <Menu aria-hidden="true" />
           </button>
-          <Link className="store-brand" href="/tienda">
-            <Image alt="Morita Bebés" height={48} priority src="/brand/morita-logo.svg" width={48} />
-            <span><strong>morita bebés</strong><small>Productos que miman</small></span>
+          <Link aria-label="Morita Bebés, inicio" className="store-brand" href="/tienda">
+            <StoreLogo />
+            <span className="store-brand-copy"><strong>morita bebés</strong><small>Pañalera · Río Tercero</small></span>
           </Link>
-          <nav aria-label="Navegación principal" className={`store-nav ${open ? "is-open" : ""}`}>
-            {navigation.map((item) => <Link className={pathname === item.href ? "is-active" : ""} href={item.href} key={item.href}>{item.label}</Link>)}
-          </nav>
+          <div className="store-header-search"><StoreSearch /></div>
           <div className="store-header-actions">
-            <Link aria-label="Buscar productos" className="store-icon-button store-search-link" href="/tienda/productos"><Search aria-hidden="true" /></Link>
-            {managementRole ? (
-              <Link aria-label={`Administrar tienda${customerName ? `, ${customerName}` : ""}`} className="store-admin-button" href="/app/tienda" title="Administrar tienda">
-                <Settings2 aria-hidden="true" />
-                <span>Administrar</span>
-              </Link>
-            ) : (
-              <Link aria-label={customerName ? `Mi cuenta, ${customerName}` : "Ingresar"} className="store-icon-button" href={customerName ? "/tienda/cuenta" : "/tienda/ingresar"}><UserRound aria-hidden="true" /></Link>
-            )}
-            <Link aria-label={`Carrito con ${count} ${count === 1 ? "producto" : "productos"}`} className="store-icon-button store-cart-link" href="/tienda/carrito">
+            <Link className="store-header-link" href={accountHref}>
+              {managementRole ? <Settings2 aria-hidden="true" /> : <UserRound aria-hidden="true" />}
+              <span>{accountLabel}</span>
+            </Link>
+            <Link aria-label={cartLabel} className="store-header-link store-cart-link" href="/tienda/carrito">
               <ShoppingBag aria-hidden="true" />
-              {count > 0 ? <span>{count > 99 ? "99+" : count}</span> : null}
+              <span>Carrito</span>
+              {count > 0 ? <b className="store-cart-count" key={count}>{count > 99 ? "99+" : count}</b> : null}
             </Link>
           </div>
         </div>
+        <div className="store-header-search-mobile"><StoreSearch /></div>
+        <nav aria-label="Categorías" className="store-category-nav">
+          <div>
+            <Link aria-current={pathname === "/tienda/productos" && !activeCategory ? "page" : undefined} href="/tienda/productos">Todo</Link>
+            {categories.map((category) => (
+              <Link aria-current={activeCategory === category.slug ? "page" : undefined} href={`/tienda/productos?categoria=${category.slug}`} key={category.slug}>{category.name}</Link>
+            ))}
+            <Link aria-current={pathname === "/tienda/mayoristas" ? "page" : undefined} className="is-wholesale" href="/tienda/mayoristas">Mayoristas</Link>
+          </div>
+        </nav>
       </header>
-      {open ? <button aria-label="Cerrar menú" className="store-nav-overlay" onClick={() => setOpen(false)} type="button" /> : null}
+
+      <div aria-hidden={!open} className={`store-drawer${open ? " is-open" : ""}`} id="store-drawer" inert={!open}>
+        <button aria-label="Cerrar menú" className="store-drawer-backdrop" onClick={() => setOpen(false)} tabIndex={-1} type="button" />
+        <aside aria-label="Menú" className="store-drawer-panel">
+          <div className="store-drawer-head">
+            <StoreLogo size="sm" />
+            <strong>Categorías</strong>
+            <button aria-label="Cerrar menú" className="store-icon-button" onClick={() => setOpen(false)} type="button"><X aria-hidden="true" /></button>
+          </div>
+          <nav aria-label="Categorías">
+            <Link href="/tienda/productos">Todos los productos</Link>
+            {categories.map((category) => <Link href={`/tienda/productos?categoria=${category.slug}`} key={category.slug}>{category.name}</Link>)}
+          </nav>
+          <div className="store-drawer-foot">
+            <Link href="/tienda/mayoristas">Compras mayoristas</Link>
+            <Link href={accountHref}>{accountLabel}</Link>
+          </div>
+        </aside>
+      </div>
+
+      <nav aria-label="Accesos rápidos" className="store-bottom-nav">
+        <Link aria-current={pathname === "/tienda" ? "page" : undefined} href="/tienda"><House aria-hidden="true" /><span>Inicio</span></Link>
+        <Link aria-current={pathname.startsWith("/tienda/productos") ? "page" : undefined} href="/tienda/productos"><LayoutGrid aria-hidden="true" /><span>Catálogo</span></Link>
+        {whatsappHref ? <a className="is-whatsapp" href={whatsappHref} rel="noreferrer" target="_blank"><MessageCircle aria-hidden="true" /><span>WhatsApp</span></a> : null}
+        <Link aria-current={pathname === "/tienda/carrito" ? "page" : undefined} aria-label={cartLabel} href="/tienda/carrito">
+          <span className="store-bottom-cart"><ShoppingBag aria-hidden="true" />{count > 0 ? <b className="store-cart-count" key={count}>{count > 99 ? "99+" : count}</b> : null}</span>
+          <span>Carrito</span>
+        </Link>
+        <Link aria-current={pathname.startsWith("/tienda/cuenta") || pathname === "/tienda/ingresar" ? "page" : undefined} href={accountHref}><UserRound aria-hidden="true" /><span>{managementRole ? "Admin" : "Cuenta"}</span></Link>
+      </nav>
     </>
   );
 }

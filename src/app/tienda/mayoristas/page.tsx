@@ -13,7 +13,7 @@ import {
 import Link from "next/link";
 
 import { StoreRevealSection } from "@/components/store/store-reveal-section";
-import { ars } from "@/lib/format";
+import { storePrice } from "@/lib/store/display";
 import { getStoreContext } from "@/lib/store/queries";
 
 export const metadata: Metadata = {
@@ -26,7 +26,7 @@ export default async function WholesalePage() {
   const approved = profile?.wholesale_status === "approved";
   const href = approved ? "/tienda/productos" : profile ? "/tienda/cuenta" : "/tienda/registro";
   const cta = approved ? "Ver catálogo mayorista" : profile ? "Ver estado de mi cuenta" : "Solicitar cuenta mayorista";
-  const minimum = ars.format(Number(settings.minimum_wholesale_amount || 500_000));
+  const minimum = storePrice(settings.minimum_wholesale_amount || 500_000);
 
   return (
     <div className="store-wholesale-page">
