@@ -1,15 +1,22 @@
 import type { NextConfig } from "next";
 
+// Store images are served by the Supabase instance the app points to (Supabase
+// cloud before the move, the Railway instance after it).
+const storageHosts = new Set(["hhymxkuvtcgabaeekplc.supabase.co"]);
+try {
+  if (process.env.NEXT_PUBLIC_SUPABASE_URL) storageHosts.add(new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname);
+} catch {
+  // Invalid URL: keep the default host only.
+}
+
 const nextConfig: NextConfig = {
   devIndicators: false,
   images: {
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "hhymxkuvtcgabaeekplc.supabase.co",
-        pathname: "/storage/v1/object/public/store-media/**",
-      },
-    ],
+    remotePatterns: [...storageHosts].map((hostname) => ({
+      protocol: "https" as const,
+      hostname,
+      pathname: "/storage/v1/object/public/store-media/**",
+    })),
   },
   outputFileTracingIncludes: {
     "/api/ventas/**": [
