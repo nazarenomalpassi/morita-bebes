@@ -32,6 +32,10 @@ export function StoreHeader({
   const [open, setOpen] = useState(false);
   const accountHref = managementRole ? "/app/tienda" : customerName ? "/tienda/cuenta" : "/tienda/ingresar";
   const accountLabel = managementRole ? "Administrar" : customerName ? "Mi cuenta" : "Ingresar";
+  // Announces who is signed in, since the visible label stays short.
+  const accountName = managementRole
+    ? `Administrar tienda${customerName ? `, ${customerName}` : ""}`
+    : customerName ? `Mi cuenta, ${customerName}` : "Ingresar";
 
   useEffect(() => {
     const timer = window.setTimeout(() => setOpen(false), 0);
@@ -50,7 +54,7 @@ export function StoreHeader({
     };
   }, [open]);
 
-  const cartLabel = `Carrito, ${count} ${count === 1 ? "producto" : "productos"}`;
+  const cartLabel = `Carrito con ${count} ${count === 1 ? "producto" : "productos"}`;
 
   return (
     <>
@@ -67,7 +71,7 @@ export function StoreHeader({
           </Link>
           <div className="store-header-search"><StoreSearch /></div>
           <div className="store-header-actions">
-            <Link className="store-header-link" href={accountHref}>
+            <Link aria-label={accountName} className="store-header-link" href={accountHref}>
               {managementRole ? <Settings2 aria-hidden="true" /> : <UserRound aria-hidden="true" />}
               <span>{accountLabel}</span>
             </Link>
@@ -117,7 +121,7 @@ export function StoreHeader({
           <span className="store-bottom-cart"><ShoppingBag aria-hidden="true" />{count > 0 ? <b className="store-cart-count" key={count}>{count > 99 ? "99+" : count}</b> : null}</span>
           <span>Carrito</span>
         </Link>
-        <Link aria-current={pathname.startsWith("/tienda/cuenta") || pathname === "/tienda/ingresar" ? "page" : undefined} href={accountHref}><UserRound aria-hidden="true" /><span>{managementRole ? "Admin" : "Cuenta"}</span></Link>
+        <Link aria-current={pathname.startsWith("/tienda/cuenta") || pathname === "/tienda/ingresar" ? "page" : undefined} aria-label={accountName} href={accountHref}><UserRound aria-hidden="true" /><span>{managementRole ? "Admin" : "Cuenta"}</span></Link>
       </nav>
     </>
   );

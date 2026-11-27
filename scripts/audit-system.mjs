@@ -519,12 +519,13 @@ try {
       await buyer.getByRole("button", { name: "Ingresar", exact: true }).click();
       await buyer.waitForURL((url) => url.pathname === "/tienda/productos");
       await buyer.getByRole("link", { name: "Mi cuenta, Buyer Audit", exact: true }).waitFor();
-      await buyer.locator(".store-product-card.is-visible").first().waitFor();
+      await buyer.locator(".store-product-card").first().waitFor();
       const add = buyer.getByRole("button", { name: `Agregar ${products[0].name} al carrito`, exact: true });
       await add.click();
-      await buyer.getByRole("link", { name: "Carrito con 1 producto", exact: true }).waitFor();
+      await buyer.getByRole("link", { name: "Carrito con 1 producto", exact: true }).first().waitFor();
       await add.click();
-      const cartLink = buyer.getByRole("link", { name: "Carrito con 2 productos", exact: true });
+      // The cart is linked from the header and the mobile bottom bar.
+      const cartLink = buyer.getByRole("link", { name: "Carrito con 2 productos", exact: true }).first();
       await cartLink.waitFor();
       const before = await value(owner.from("products").select("current_stock").eq("id", products[0].id).single(), "stock before web order");
       await cartLink.click();

@@ -63,12 +63,9 @@
 .store-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* ---------- Logo ---------- */
-.store-logo { display: inline-grid; width: 3.5rem; height: 3.5rem; flex: 0 0 auto; place-items: center; border-radius: 50%; background: var(--store-lavender); box-shadow: inset 0 0 0 3px rgb(255 255 255 / 35%); transition: transform var(--store-medium) var(--store-ease); }
-.store-logo > span { margin-top: .12em; color: var(--store-blush); font-family: "Morita Script", "Segoe Script", cursive; font-size: 1.55rem; line-height: 1; }
+.store-logo { display: block; width: 3.5rem; height: 3.5rem; flex: 0 0 auto; border-radius: 50%; box-shadow: 0 0 0 3px rgb(255 255 255 / 35%); transition: transform var(--store-medium) var(--store-ease); }
 .store-logo-sm { width: 2.6rem; height: 2.6rem; }
-.store-logo-sm > span { font-size: 1.15rem; }
 .store-logo-lg { width: 4.6rem; height: 4.6rem; }
-.store-logo-lg > span { font-size: 2.05rem; }
 
 /* ---------- Announcement + header ---------- */
 .store-announcement { background: var(--store-plum); color: #f4eff7; }
@@ -99,6 +96,7 @@
 .store-category-nav a:hover { background: var(--store-lavender-soft); color: var(--store-plum); }
 .store-category-nav a[aria-current="page"] { background: var(--store-plum); color: white; }
 .store-category-nav a.is-wholesale { margin-left: auto; color: var(--store-purple); }
+.store-category-nav a.is-wholesale[aria-current="page"] { color: white; }
 
 /* Search */
 .store-search { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; border: 1.5px solid var(--store-line); border-radius: var(--store-radius-pill); background: white; padding: 0 .3rem 0 1rem; transition: border-color var(--store-fast) ease, box-shadow var(--store-fast) ease; }
@@ -293,7 +291,7 @@
 .store-steps ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 0; padding: 0; counter-reset: step; list-style: none; }
 .store-steps li { position: relative; display: grid; align-content: start; gap: .4rem; border-radius: var(--store-radius-card); background: white; padding: 1.5rem; box-shadow: var(--store-shadow-soft); counter-increment: step; transition: transform var(--store-medium) var(--store-ease); }
 .store-steps li:hover { transform: translateY(-4px); }
-.store-steps li::after { position: absolute; top: 1.2rem; right: 1.4rem; color: var(--store-lavender); content: counter(step); font-size: 2.4rem; font-weight: 700; line-height: 1; }
+.store-steps li::after { position: absolute; top: 1.2rem; right: 1.4rem; color: var(--store-purple); content: counter(step); font-size: 2.4rem; font-weight: 700; line-height: 1; }
 .store-step-icon { display: grid; width: 3rem; height: 3rem; margin-bottom: .6rem; place-items: center; border-radius: 50%; background: var(--store-peach); color: var(--store-plum); }
 .store-steps li:nth-child(2) .store-step-icon { background: var(--store-mint); }
 .store-steps li:nth-child(3) .store-step-icon { background: var(--store-lavender); }
@@ -581,7 +579,7 @@
 .store-wholesale-steps header > p { margin: 0 0 2rem; color: var(--store-muted); line-height: 1.6; }
 .store-wholesale-steps > div { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
 .store-wholesale-steps article { position: relative; border-radius: var(--store-radius-card); background: var(--store-lavender-mist); padding: 1.4rem; }
-.store-wholesale-steps article > span { position: absolute; top: 1.1rem; right: 1.3rem; color: var(--store-lavender); font-size: 1.8rem; font-weight: 700; line-height: 1; }
+.store-wholesale-steps article > span { position: absolute; top: 1.1rem; right: 1.3rem; color: var(--store-purple); font-size: 1.8rem; font-weight: 700; line-height: 1; }
 .store-wholesale-steps article svg { width: 1.5rem; color: var(--store-purple); }
 .store-wholesale-steps article strong { display: block; margin: .9rem 0 .4rem; color: var(--store-plum); }
 .store-wholesale-steps article p { margin: 0; color: var(--store-muted); font-size: .92rem; line-height: 1.55; }
@@ -649,7 +647,6 @@
   .store-mobile-menu { display: inline-grid; margin-left: -.5rem; }
   .store-brand { justify-self: center; gap: .55rem; }
   .store-brand .store-logo { width: 2.7rem; height: 2.7rem; }
-  .store-brand .store-logo > span { font-size: 1rem; }
   .store-brand-copy small { display: none; }
   .store-header-search { display: none; }
   .store-header-actions .store-header-link:first-child { display: none; }
