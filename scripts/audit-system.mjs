@@ -68,8 +68,8 @@ async function waitForServer() {
 
 async function login(page, email, password) {
   await page.goto(`${baseUrl}/login`);
-  await page.locator('[name="email"]').fill(email);
-  await page.locator('[name="password"]').fill(password);
+  await page.locator('[name="email"]:visible').fill(email);
+  await page.locator('[name="password"]:visible').fill(password);
   await page.getByRole("button", { name: "Ingresar", exact: true }).click();
   await page.waitForURL("**/app", { timeout: 30_000 });
 }
@@ -514,8 +514,8 @@ try {
       await buyerContext.route("https://wa.me/**", (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<h1>WhatsApp intercepted for local testing</h1>" }));
       const catalogDestination = `/tienda/productos?buscar=${encodeURIComponent(products[0].name)}`;
       await buyer.goto(`${baseUrl}/tienda/ingresar?next=${encodeURIComponent(catalogDestination)}`);
-      await buyer.locator('[name="email"]').fill(email);
-      await buyer.locator('[name="password"]').fill(password);
+      await buyer.locator('[name="email"]:visible').fill(email);
+      await buyer.locator('[name="password"]:visible').fill(password);
       await buyer.getByRole("button", { name: "Ingresar", exact: true }).click();
       await buyer.waitForURL((url) => url.pathname === "/tienda/productos");
       await buyer.getByRole("link", { name: "Mi cuenta, Buyer Audit", exact: true }).waitFor();
@@ -563,12 +563,12 @@ try {
       const navigations = [];
       pwaPage.on("framenavigated", (frame) => { if (frame === pwaPage.mainFrame() && frame.url().startsWith(baseUrl)) navigations.push(frame.url()); });
       await pwaPage.goto(`${baseUrl}/login`, { waitUntil: "domcontentloaded" });
-      await pwaPage.locator('[name="email"]').fill("unfinished@example.com");
+      await pwaPage.locator('[name="email"]:visible').fill("unfinished@example.com");
       await pwaPage.evaluate(() => { window.__auditFormMarker = "unfinished"; });
       await pwaPage.evaluate(async () => { await navigator.serviceWorker.ready; });
       await pwaPage.waitForTimeout(1000);
       assert.equal(await pwaPage.evaluate(() => window.__auditFormMarker), "unfinished", `First service worker installation must not reload a form: ${navigations.join(", ")}`);
-      assert.equal(await pwaPage.locator('[name="email"]').inputValue(), "unfinished@example.com");
+      assert.equal(await pwaPage.locator('[name="email"]:visible').inputValue(), "unfinished@example.com");
       const manifest = await (await pwaPage.request.get(`${baseUrl}/manifest.webmanifest`)).json();
       assert.equal(manifest.display, "standalone");
       assert(manifest.icons.some((icon) => icon.sizes === "512x512"));

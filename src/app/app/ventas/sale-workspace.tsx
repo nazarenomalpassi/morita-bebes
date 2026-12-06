@@ -45,7 +45,7 @@ import { useModalFocus } from "@/lib/ui/use-modal-focus";
 import { matchesManualSearch } from "@/lib/inventory/manual-search";
 import { clearManagementDraft, ManagementDraftScope, useManagementDraft } from "@/lib/ui/use-management-draft";
 import { restoreSaleCart, validateSaleDraft } from "@/lib/sales/draft";
-import { DraftNotice } from "@/components/forms/draft-notice";
+import { DraftNotice, PendingDraftNotice } from "@/components/forms/draft-notice";
 import { CompletePaymentButton } from "@/components/forms/complete-payment-button";
 import { QuickCustomer } from "@/components/sales/quick-customer";
 
@@ -216,6 +216,15 @@ function SaleEditor({
     const current = products.find((product) => product.id === line.id);
     return !current?.is_active || current.current_stock < line.quantity || current.retail_price !== line.retail_price;
   });
+  // Every reason that keeps "Cobrar" disabled gets a visible explanation next to it.
+  const saleHint = pending || !draft.ready || draft.recovered || cart.length === 0 || staleCart || (requiresPayment && paymentMethods.length === 0) ? null
+    : !discountIsValid ? "Corregí el descuento: tiene que estar entre 0 y 100%."
+    : !manualSurchargeIsValid ? "Corregí el recargo: tiene que ser de $0 o más."
+    : total < 0 ? "El total no puede quedar negativo: revisá el descuento y el recargo."
+    : requiresPayment && !combinedPayment && !selectedMethod ? "Elegí el medio de pago para poder cobrar."
+    : !cardTypesAreValid ? "Elegí si la tarjeta es de débito o crédito para poder cobrar."
+    : !allocationMatches ? "Los pagos tienen que sumar exactamente el importe a cobrar."
+    : null;
 
   function restoreDraft() {
     const saved = draft.recovered;
@@ -232,6 +241,11 @@ function SaleEditor({
     setAdjustmentsOpen(Boolean(saved.discountInput || saved.manualSurchargeInput || saved.notes));
     draft.resolve();
     showScanFeedback({ tone: "success", title: "Borrador recuperado", detail: "Revisá cantidades, precios y pagos: se utilizaron los productos y el stock disponibles actualmente." });
+  }
+
+  function restoreDraftOverCurrent() {
+    if (cart.length && !window.confirm("Se reemplazará la venta que estás cargando por la anterior. ¿Continuar?")) return;
+    restoreDraft();
   }
 
   function replaceCart(nextCart: SaleCartLine[]) {
@@ -723,6 +737,8 @@ function SaleEditor({
             </p>
           )}
 
+          {draft.recovered && cart.length ? <PendingDraftNotice discardLabel="Descartar la anterior" message="Hay una venta anterior sin confirmar. Elegí qué hacer con ese borrador para poder cobrar esta." onDiscard={() => draft.resolve()} onRestore={restoreDraftOverCurrent} restoreLabel="Recuperar la anterior" /> : null}
+          {saleHint ? <p className="form-error" role="status">{saleHint}</p> : null}
           {staleCart ? <div className="form-error" role="alert">Cambió el stock o el precio de un producto. <button className="button button-secondary" onClick={() => { replaceCart(restoreSaleCart({ cart: cart.map(({ id, quantity }) => ({ id, quantity })) }, products)); setPaymentAmounts({}); }} type="button">Revisar valores actuales</button></div> : null}
           <button className="button button-primary sale-submit" disabled={pending || !draft.ready || Boolean(draft.recovered) || staleCart || cart.length === 0 || !discountIsValid || !manualSurchargeIsValid || (requiresPayment && paymentMethods.length === 0) || !allocationMatches || total < 0} onClick={() => {
             setIdempotencyKey((current) => current || crypto.randomUUID());

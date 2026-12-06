@@ -25,7 +25,8 @@ export async function auditDirectPurchases({ browser, context, baseUrl, artifact
   const storageState = await context.storageState();
   const runCase = (name, callback) => process.env.AUDIT_DIRECT_CASE && !name.includes(process.env.AUDIT_DIRECT_CASE) ? Promise.resolve() : attempt(name, callback);
   async function fixture() {
-    const token = randomUUID().slice(0, 8);
+    // Hex tokens like "4e123456" would turn the barcode into scientific notation, which the catalog rejects on purpose.
+    const token = randomUUID().slice(0, 8).replace(/e/g, "f");
     return value(owner.from("products").insert({ organization_id: organizationId, name: `Panal entrada ${token}`, sku: `DIRECT-${token}`, barcode: `0${Date.now()}${token}`, cost_price: 9000, retail_price: 14000, wholesale_price: 12000, default_supplier_id: supplierId, is_published: true }).select().single());
   }
   async function add(page, product) {

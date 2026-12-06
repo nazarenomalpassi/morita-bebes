@@ -14,7 +14,7 @@ import type { PurchaseProduct } from "./purchase-types";
 import "./direct-purchase-entry.css";
 import { clearManagementDraft, ManagementDraftScope, useManagementDraft } from "@/lib/ui/use-management-draft";
 import { restoreInventoryLines, validateInventoryDraft } from "@/lib/purchases/draft";
-import { DraftNotice } from "@/components/forms/draft-notice";
+import { DraftNotice, PendingDraftNotice } from "@/components/forms/draft-notice";
 import { productPriceWarnings } from "@/lib/inventory/batch-prices";
 
 const subscribe = () => () => {};
@@ -74,6 +74,19 @@ function DirectPurchaseEditor({ products, categories, brands, onNew }: Props & {
     ...(newParsed?.success ? { new_product: newParsed.data } : {}),
   })) : [];
   const canSave = valid && !totalOutOfRange && inventoryEntryItemsSchema.safeParse(items).success;
+  // Every reason that keeps the save button disabled gets a visible explanation.
+  const saveHint = !ready || !draft.ready || pending || !lines.length || draft.recovered || totalOutOfRange || canSave ? null
+    : parsedLines.some((line) => Object.keys(line.parsed.errors).length) ? "Corregí los datos marcados en rojo para poder guardar."
+    : parsedLines.some((line) => line.conflict) ? "Cambiá el código repetido del producto nuevo para poder guardar."
+    : parsedLines.some((line) => line.newParsed && !line.newParsed.success) ? "Completá el nombre (al menos 2 letras) y el SKU de cada producto nuevo para poder guardar."
+    : "Revisá cantidades y precios: los precios admiten hasta 2 decimales y las cantidades hasta 3.";
+
+  function restoreDraft() {
+    const saved = draft.recovered;
+    if (!saved) return;
+    if (lines.length && !window.confirm("Se reemplazará lo que cargaste ahora por el ingreso anterior. ¿Continuar?")) return;
+    setLines(restoreInventoryLines(saved, products)); setNotes(saved.notes); setRequestId(saved.requestId); draft.resolve();
+  }
 
   useEffect(() => {
     if (!lines.length || state.entryId) return;
@@ -113,10 +126,7 @@ function DirectPurchaseEditor({ products, categories, brands, onNew }: Props & {
   return <form action={action} className="direct-purchase-form" onKeyDown={(event) => {
     if (event.key === "Enter" && event.target instanceof HTMLInputElement) event.preventDefault();
   }}>
-    <DraftNotice unavailable={draft.unavailable} onRestore={draft.recovered ? () => {
-      const saved = draft.recovered!;
-      setLines(restoreInventoryLines(saved, products)); setNotes(saved.notes); setRequestId(saved.requestId); draft.resolve();
-    } : undefined} onDiscard={() => draft.resolve()} />
+    <DraftNotice unavailable={draft.unavailable} onRestore={draft.recovered ? restoreDraft : undefined} onDiscard={() => draft.resolve()} />
     <fieldset className="direct-purchase-fields" disabled={pending || !ready}>
       <section className="direct-purchase-search" aria-label="Buscar artículos recibidos">
         <div className="direct-purchase-search-tools">
@@ -185,6 +195,8 @@ function DirectPurchaseEditor({ products, categories, brands, onNew }: Props & {
       }));
     }} type="button">Recargar precios actuales</button> : null}
     {totalOutOfRange ? <p className="form-error">El valor de la mercadería supera el máximo permitido.</p> : null}
+    {draft.recovered && lines.length ? <PendingDraftNotice discardLabel="Descartar el anterior" message="Hay un ingreso anterior sin guardar. Elegí qué hacer con ese borrador para poder guardar este." onDiscard={() => draft.resolve()} onRestore={restoreDraft} restoreLabel="Recuperar el anterior" /> : null}
+    {saveHint ? <p className="form-error" role="status">{saveHint}</p> : null}
     <footer className="direct-purchase-footer">
       <div><small>Valor a costo · {lines.length} {lines.length === 1 ? "producto" : "productos"}</small><strong>{ars.format(total)}</strong></div>
       <button className="button button-primary" disabled={!ready || !draft.ready || Boolean(draft.recovered) || pending || !canSave} type="submit">{pending ? <LoaderCircle className="animate-spin" size={18} aria-hidden="true" /> : <PackageCheck size={18} aria-hidden="true" />}{pending ? "Registrando ingreso..." : "Guardar e ingresar stock"}</button>

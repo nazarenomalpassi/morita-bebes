@@ -32,3 +32,4 @@
   .catalog-maintenance .check-field { min-height: 2.75rem; }
   .product-filter-options-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: .75rem; }
 }
+.management-draft-notice-inline { margin: 0 0 .75rem; }

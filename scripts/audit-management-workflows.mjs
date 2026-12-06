@@ -117,6 +117,54 @@ export async function auditManagementWorkflows({ page, browser, context, baseUrl
     assert.equal((await value(owner.from("cash_movements").select("id"))).length, cashBefore);
   });
 
+  await run("Workflow pending drafts explain themselves before saving a new stock entry or sale", async () => {
+    await clearDrafts();
+    const product = await fixture("Descongestionador nasal", 0);
+    await page.setViewportSize({ width: 1366, height: 768 });
+    // A half-loaded entry stays in the tab after leaving the screen inside the app.
+    await page.goto(`${baseUrl}/app/compras/cargar`);
+    const search = page.getByRole("searchbox", { name: "Buscar artículo", exact: true });
+    await search.fill(product.sku);
+    await page.getByRole("button", { name: `Agregar ${product.name}`, exact: true }).click();
+    await page.getByRole("link", { name: "Volver a compras", exact: true }).click();
+    await page.waitForURL("**/app/compras");
+    await page.goto(`${baseUrl}/app/compras/cargar`);
+    await page.getByRole("button", { name: "Recuperar", exact: true }).waitFor();
+    // Starting again without answering the notice at the top must not leave saving blocked silently.
+    await search.fill(product.sku);
+    await page.getByRole("button", { name: `Agregar ${product.name}`, exact: true }).click();
+    const line = page.locator(`[data-product-id="${product.id}"]`);
+    await line.getByRole("textbox", { name: `Costo unitario ($) de ${product.name}`, exact: true }).fill("10.950");
+    await line.getByRole("textbox", { name: `Precio minorista ($) de ${product.name}`, exact: true }).fill("21.900");
+    await line.getByRole("textbox", { name: `Precio mayorista ($) de ${product.name}`, exact: true }).fill("15.000");
+    const save = page.getByRole("button", { name: "Guardar e ingresar stock", exact: true });
+    assert.equal(await save.isDisabled(), true, "Saving waits for a decision about the previous draft");
+    await page.getByText("Hay un ingreso anterior sin guardar.", { exact: false }).waitFor();
+    await screenshot("inventory-pending-draft");
+    await page.getByRole("button", { name: "Descartar el anterior", exact: true }).click();
+    await save.click();
+    await page.getByRole("heading", { name: "Ingreso de mercadería registrado", exact: true }).waitFor();
+    const saved = await value(owner.from("products").select("current_stock,cost_price,retail_price,wholesale_price").eq("id", product.id).single());
+    assert.deepEqual([saved.current_stock, saved.cost_price, saved.retail_price, saved.wholesale_price].map(Number), [1, 10950, 21900, 15000]);
+
+    await page.goto(`${baseUrl}/app/ventas`);
+    await addSale(product);
+    await page.goto(`${baseUrl}/app/productos`);
+    await page.goto(`${baseUrl}/app/ventas`);
+    await page.getByRole("button", { name: "Recuperar", exact: true }).waitFor();
+    await addSale(product);
+    assert.equal(await page.getByRole("button", { name: /^Cobrar / }).isDisabled(), true, "Charging waits for a decision about the previous draft");
+    await page.getByText("Hay una venta anterior sin confirmar.", { exact: false }).waitFor();
+    await screenshot("sale-pending-draft");
+    await page.getByRole("button", { name: "Descartar la anterior", exact: true }).click();
+    await page.getByText("Elegí el medio de pago para poder cobrar.", { exact: true }).waitFor();
+    await page.getByLabel("Medio de pago").selectOption(cash.id);
+    await page.getByRole("button", { name: /^Cobrar / }).click();
+    await page.getByRole("button", { name: "Confirmar venta", exact: true }).click();
+    await page.getByText("Venta registrada y stock actualizado.", { exact: true }).waitFor();
+    assert.equal(Number((await value(owner.from("products").select("current_stock").eq("id", product.id).single())).current_stock), 0);
+  });
+
   await run("Workflow quick price conflict preserves typed values and records successful edits", async () => {
     const product = await fixture("Precio concurrente");
     await page.goto(`${baseUrl}/app/productos?q=${product.sku}`);
