@@ -5,6 +5,7 @@ import {
   createProductCodeIndex,
   findProductByScannedCode,
   isAccidentalDuplicateScan,
+  mergeSaleProducts,
   normalizeScannedCode,
   type SaleProduct,
 } from "./barcode-scanner";
@@ -87,5 +88,17 @@ describe("barcode scanner", () => {
     expect(isAccidentalDuplicateScan(previous, mamadera.barcode!, 1_050)).toBe(true);
     expect(isAccidentalDuplicateScan(previous, mamadera.barcode!, 1_250)).toBe(false);
     expect(isAccidentalDuplicateScan(previous, chupete.sku, 1_050)).toBe(false);
+  });
+
+  it("makes a product created after the page loaded scannable", () => {
+    const nuevo: SaleProduct = { ...mamadera, id: "nuevo", name: "Toallitas nuevas", sku: "TOA-01", barcode: "7790000123457" };
+    const catalog = mergeSaleProducts([mamadera, chupete], [nuevo]);
+    expect(findProductByScannedCode(createProductCodeIndex(catalog), "7790000123457")?.id).toBe("nuevo");
+  });
+
+  it("keeps the loaded values when a found product is already in the catalog", () => {
+    const loaded = [mamadera, chupete];
+    expect(mergeSaleProducts(loaded, [])).toBe(loaded);
+    expect(mergeSaleProducts(loaded, [{ ...mamadera, retail_price: 1 }])).toBe(loaded);
   });
 });

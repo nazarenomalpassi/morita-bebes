@@ -12,6 +12,8 @@ import {
   type ActionState,
 } from "@/lib/actions/form-state";
 import { argentinaLocalDateTimeToIso } from "@/lib/date";
+import { isScientificNotationIdentifier, normalizeProductIdentifier } from "@/lib/product-identifiers";
+import type { SaleProduct } from "@/lib/sales/barcode-scanner";
 
 export type SaleActionState = ActionState & { saleId?: string };
 export type CancelSaleActionState = ActionState & { cancelled?: boolean };
@@ -119,4 +121,35 @@ export async function cancelSaleAction(
   revalidatePath("/app/caja");
   revalidatePath(`/app/ventas/${saleId}/comprobante`);
   return { cancelled: true, message: "Venta anulada. El stock y la caja fueron revertidos." };
+}
+
+/**
+ * Looks up one scanned code in the live catalog. The sale screen calls it when
+ * the code is not in the list it loaded, e.g. a product created after the page
+ * was opened, so new products can be sold without reloading.
+ */
+export async function findSaleProductByCodeAction(rawCode: string): Promise<SaleProduct | null> {
+  const code = normalizeProductIdentifier(typeof rawCode === "string" ? rawCode : "");
+  if (!code || code.length > 80 || isScientificNotationIdentifier(code)) return null;
+  const { organization, supabase } = await requireActionContext();
+  const lookup = async (column: "barcode" | "sku") => {
+    const { data, error } = await supabase
+      .rpc("list_operational_products", { p_organization_id: organization.id })
+      .eq(column, code)
+      .limit(1);
+    if (error) throw new Error(friendlyDatabaseError(error));
+    return data?.[0] ?? null;
+  };
+  const product = await lookup("barcode") ?? await lookup("sku");
+  if (!product) return null;
+  return {
+    id: product.id,
+    name: product.name,
+    sku: product.sku,
+    barcode: product.barcode,
+    current_stock: Number(product.current_stock),
+    retail_price: Number(product.retail_price),
+    unit: product.unit,
+    is_active: product.is_active,
+  };
 }

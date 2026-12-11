@@ -36,8 +36,10 @@ export default async function SalesPage({
   const organization = await getCurrentOrganization(supabase);
   if (!organization) return null;
 
+  // The API returns at most 1000 rows per request, so the staff catalog is read
+  // in pages too; otherwise products past the first 1000 (by name) cannot be scanned.
   const productsPromise = organization.role === "staff"
-    ? supabase.rpc("list_operational_products", { p_organization_id: organization.id })
+    ? fetchAllRows((from, to) => supabase.rpc("list_operational_products", { p_organization_id: organization.id }).range(from, to))
     : fetchAllRows((from, to) => supabase.from("products").select("id, name, sku, barcode, current_stock, retail_price, unit, is_active").eq("organization_id", organization.id).order("name").order("id").range(from, to));
 
   const [productsResult, customers, paymentMethods, salesResult, membersResult] = await Promise.all([
@@ -58,14 +60,11 @@ export default async function SalesPage({
     organization.role === "staff" ? Promise.resolve({ data: [], error: null }) : supabase.rpc("list_organization_members", { p_organization_id: organization.id }),
   ]);
 
-  if ((!Array.isArray(productsResult) && productsResult.error) || salesResult.error || membersResult.error) {
+  if (salesResult.error || membersResult.error) {
     throw new Error("No se pudo cargar la información de ventas.");
   }
 
-  const productRows = Array.isArray(productsResult)
-    ? productsResult
-    : (productsResult.data ?? []);
-  const products = productRows
+  const products = productsResult
     .map((product) => ({ ...product, current_stock: Number(product.current_stock), retail_price: Number(product.retail_price) }));
   const sales = salesResult.data ?? [];
   const matchingCount = Number(sales[0]?.matching_count ?? 0);

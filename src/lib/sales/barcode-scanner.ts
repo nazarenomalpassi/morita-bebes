@@ -40,6 +40,17 @@ export function createProductCodeIndex(products: SaleProduct[]): ProductCodeInde
   return { byBarcode, bySku };
 }
 
+/**
+ * Adds products found after the page loaded (e.g. created later) to the loaded
+ * catalog. Loaded rows win, so a page refresh always brings the latest values.
+ */
+export function mergeSaleProducts(loaded: SaleProduct[], found: SaleProduct[]) {
+  if (!found.length) return loaded;
+  const loadedIds = new Set(loaded.map((product) => product.id));
+  const extra = found.filter((product) => !loadedIds.has(product.id));
+  return extra.length ? [...loaded, ...extra] : loaded;
+}
+
 export function findProductByScannedCode(index: ProductCodeIndex, value: string) {
   const code = normalizeScannedCode(value);
   if (!code) return null;

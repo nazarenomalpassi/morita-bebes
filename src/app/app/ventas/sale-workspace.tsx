@@ -15,11 +15,13 @@ import {
   XCircle,
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useSubmissionState } from "@/lib/ui/use-submission-state";
 
 import {
   createSaleAction,
+  findSaleProductByCodeAction,
   type SaleActionState,
 } from "@/app/app/ventas/actions";
 import { dateTimeInputValueInArgentina } from "@/lib/date";
@@ -35,6 +37,7 @@ import {
   createProductCodeIndex,
   findProductByScannedCode,
   isAccidentalDuplicateScan,
+  mergeSaleProducts,
   normalizeScannedCode,
   type SaleCartLine,
   type SaleProduct,
@@ -70,7 +73,7 @@ function localDateTimeValue() {
 }
 
 function SaleEditor({
-  products,
+  products: loadedProducts,
   customers,
   paymentMethods,
   state,
@@ -86,6 +89,10 @@ function SaleEditor({
   pending: boolean;
   canChooseDate: boolean;
 }) {
+  const router = useRouter();
+  const [foundProducts, setFoundProducts] = useState<SaleProduct[]>([]);
+  // Products scanned after the page loaded (created later) join the catalog.
+  const products = useMemo(() => mergeSaleProducts(loadedProducts, foundProducts), [loadedProducts, foundProducts]);
   const [query, setQuery] = useState("");
   const [cart, setCartState] = useState<SaleCartLine[]>([]);
   const [scanValue, setScanValue] = useState("");
@@ -319,17 +326,40 @@ function SaleEditor({
 
     const product = findProductByScannedCode(scannerIndex, code);
     if (!product) {
-      showScanFeedback({
-        code,
-        tone: "error",
-        title: "Código no encontrado",
-        detail: `No se encontró ningún producto con el código ${code}.`,
-      });
-      refocusScanner();
+      void addProductFromCatalog(code);
       return;
     }
 
     addProduct(product);
+  }
+
+  // The code is not in the list this page loaded: it may belong to a product
+  // created afterwards, so ask the live catalog before reporting it as unknown.
+  async function addProductFromCatalog(code: string) {
+    let product: SaleProduct | null = null;
+    let failed = false;
+    try {
+      product = await findSaleProductByCodeAction(code);
+    } catch {
+      failed = true;
+    }
+    if (!product) {
+      showScanFeedback({
+        code,
+        tone: "error",
+        title: "Código no encontrado",
+        detail: failed
+          ? `No pudimos buscar el código ${code}. Revisá la conexión y volvé a escanearlo.`
+          : `No se encontró ningún producto con el código ${code}.`,
+      });
+      refocusScanner();
+      return;
+    }
+    const found = product;
+    setFoundProducts((current) => [...current.filter((item) => item.id !== found.id), found]);
+    addProduct(found);
+    // Bring the rest of the new products too, without losing the sale in progress.
+    router.refresh();
   }
 
   function updateQuantity(productId: string, value: number, refocus = false) {
